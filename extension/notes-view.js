@@ -1,3 +1,4 @@
+import { providerName } from './model-settings.js';
 import { formatNote, noteTitle, renderNoteMarkdown } from './note-markdown.js';
 import { openBook, openNotes, submitOnEnter } from './reader-layout.js';
 
@@ -144,7 +145,7 @@ export function createNotesView({ onSave, onDelete, onClear, onDiscuss, onApply,
         const message = document.createElement('article');
         message.className = 'message message-' + author;
         const heading = document.createElement('h4');
-        heading.textContent = author === 'user' ? 'Вы' : 'Codex';
+        heading.textContent = author === 'user' ? 'Вы' : providerName(turn.provider);
         const body = document.createElement('div');
         body.className = 'message-body';
         if (author === 'assistant') {

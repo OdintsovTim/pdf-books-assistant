@@ -140,23 +140,27 @@ export function createReaderNotes({ readPage, readSectionPage, showPage, onBusyC
     const note = notes.find(item => item.id === id);
     if (!note || !question.trim()) return Promise.resolve(false);
     let answer;
+    let provider;
     const turnId = crypto.randomUUID();
     const pending = { id: turnId, noteId: id, question, text: '' };
     const submit = () => run('Формируется ответ…', async (target, signal) => {
       pending.text = answer ?? '';
       view.updateAnswer(pending.text);
-      answer ??= (await request(target, signal, {
-        note, question,
-        onDelta(text) {
-          if (signal.aborted) return;
-          pending.text += text;
-          view.updateAnswer(pending.text);
-        },
-      })).answer;
+      if (answer === undefined) {
+        ({ answer } = await request(target, signal, {
+          note, question,
+          onDelta(text) {
+            if (signal.aborted) return;
+            pending.text += text;
+            view.updateAnswer(pending.text);
+          },
+        }));
+        provider = client.provider;
+      }
       pending.text = answer;
       view.updateAnswer(answer);
       signal.throwIfAborted();
-      return appendNoteTurn(target.key, id, { id: turnId, question, answer });
+      return appendNoteTurn(target.key, id, { id: turnId, question, answer, provider });
     }, submit, selectRecord, pending);
     return submit();
   }
@@ -165,7 +169,7 @@ export function createReaderNotes({ readPage, readSectionPage, showPage, onBusyC
     if (!selection || !book || job) return;
     view.open();
     let draft;
-    const submit = () => run('Codex составляет заметку…', async (target, signal) => {
+    const submit = () => run('Составляю заметку…', async (target, signal) => {
       if (!draft) {
         const { answer, source } = await request(target, signal, { selection });
         const text = formatNote(answer, source.section?.entry.title ?? 'Заметка к странице ' + source.pages[0]);

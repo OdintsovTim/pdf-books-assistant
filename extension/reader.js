@@ -3,11 +3,13 @@ import { appendTurn, bookKey, eraseChat, readChat } from './chat-store.js';
 import { chatHistory, chatRange } from './chat-source.js';
 import { groundedNote, needsSynthesis, outlineRange, pageRange, questionPrompt, sectionSource, selectedSection, summarizeRange } from './document-context.js';
 import { NativeClient } from './native-client.js';
+import { providerName } from './model-settings.js';
 import { openChat, openNotes, submitOnEnter } from './reader-layout.js';
 import { PdfReader } from './pdf-reader.js';
 import { createReaderNotes } from './reader-notes.js';
 import { cacheBook, loadBook } from './library-files.js';
 import { createHistoryView } from './history-view.js';
+import { createSettingsView } from './settings-view.js';
 
 const $ = (id) => document.getElementById(id);
 const native = new NativeClient();
@@ -416,21 +418,21 @@ function addMessage(author, text = '', after = null) {
   const title = document.createElement('h3');
   const body = document.createElement('div');
   element.className = 'message message-' + author;
-  title.textContent = author === 'user' ? 'Вы' : 'Codex';
+  title.textContent = author === 'user' ? 'Вы' : 'Помощник';
   body.className = 'message-body';
   body.textContent = text;
   element.append(title, body);
   if (after) after.after(element);
   else messageList.append(element);
   $('chat-empty').hidden = true;
-  return { element, body };
+  return { element, title, body };
 }
 
 function startJob(label, source, execute) {
   if (!book || activeJob) return;
   const job = {
     controller: new AbortController(),
-    status: 'Подключаю Codex…',
+    status: 'Готовлю запрос…',
   };
   const original = addQuestion(label, source);
   const originalBook = book;
@@ -458,7 +460,8 @@ function startJob(label, source, execute) {
   const onDelta = (delta) => {
     if (activeJob !== job) return;
     streamingText.appendData(delta);
-    setStatus('Codex отвечает…');
+    response.title.textContent = providerName(native.provider);
+    setStatus(providerName(native.provider) + ' отвечает…');
   };
 
   void (async () => {
@@ -466,7 +469,7 @@ function startJob(label, source, execute) {
       const result = await execute({ signal, request, setStatus, onDelta });
       if (activeJob !== job) return;
       const turn = {
-        id: crypto.randomUUID(), time: Date.now(), question: label, answer: result.answer,
+        id: crypto.randomUUID(), time: Date.now(), question: label, answer: result.answer, provider: native.provider,
         source: result.source ?? source, citedPages: result.citedPages, missing: result.missing ?? [],
       };
       finishMessage(response, turn);
@@ -529,6 +532,7 @@ function finishMessage(response, turn) {
     displayQuote();
     question.focus();
   });
+  response.title.textContent = providerName(turn.provider);
   renderAnswer(response.body, turn.answer, number => turn.citedPages.includes(number));
   if (turn.missing.length) {
     const note = document.createElement('p');
@@ -749,7 +753,7 @@ function runChat(label, source, discussion) {
       }
       const pages = parts.map(part => ({ ...part, label: labels[part.page - 1] }));
       const prompt = questionPrompt({ ...discussion, source: { kind: source.kind, context, pages } });
-      setStatus('Жду ответ Codex…');
+      setStatus('Жду ответ…');
       const synthesis = needsSynthesis(pages.filter(part => part.text).length);
       const answer = groundedNote(await request(prompt, onDelta, { synthesis }), [...pages, ...context]);
       return { answer: answer.text, citedPages: answer.pages };
@@ -772,6 +776,7 @@ function runChat(label, source, discussion) {
 }
 
 displayBook();
+createSettingsView();
 createHistoryView({
   list: () => libraryRequest({ action: 'libraryList' }),
   async open(record, signal) {

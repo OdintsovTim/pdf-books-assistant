@@ -5,6 +5,7 @@ umask 077
 project_dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 node_bin=${PDF_ASSISTANT_NODE:-$(command -v node || true)}
 codex_bin=${PDF_ASSISTANT_CODEX:-$(command -v codex || true)}
+claude_bin=${PDF_ASSISTANT_CLAUDE:-$(command -v claude || true)}
 native_dir=${PDF_ASSISTANT_NATIVE_DIR:-"$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"}
 
 if [ ! -x "$node_bin" ]; then
@@ -17,17 +18,19 @@ if ! "$node_bin" -e 'const [major, minor] = process.versions.node.split(".").map
     exit 1
 fi
 
-if [ ! -x "$codex_bin" ]; then
-    printf '%s\n' 'Установите Codex CLI или укажите путь в PDF_ASSISTANT_CODEX.' >&2
+[ -x "$codex_bin" ] || codex_bin=
+[ -x "$claude_bin" ] || claude_bin=
+if [ -z "$codex_bin$claude_bin" ]; then
+    printf '%s\n' 'Установите Codex CLI или Claude CLI либо укажите путь в PDF_ASSISTANT_CODEX или PDF_ASSISTANT_CLAUDE.' >&2
     exit 1
 fi
 
-"$node_bin" --input-type=module - "$project_dir" "$codex_bin" "$native_dir" <<'JS'
+"$node_bin" --input-type=module - "$project_dir" "$native_dir" "$codex_bin" "$claude_bin" <<'JS'
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-const [projectDir, codexBin, nativeDir] = process.argv.slice(2);
+const [projectDir, nativeDir, codexBin, claudeBin] = process.argv.slice(2);
 const hostName = 'com.pdf_books_assistant.chrome';
 const hostModule = join(projectDir, 'host', 'host.mjs');
 
@@ -58,18 +61,19 @@ try {
     const manifestPath = join(directory, `${hostName}.json`);
     const manifest = {
         name: hostName,
-        description: 'PDF Books Assistant — локальное подключение к Codex CLI',
+        description: 'PDF Books Assistant — локальное подключение к Codex CLI и Claude CLI',
         path: launcher,
         type: 'stdio',
         allowed_origins: [`chrome-extension://${extensionId}/`],
     };
     const nodePath = process.execPath;
-    const codexPath = resolve(codexBin);
-    const binaryDirectories = [...new Set([dirname(nodePath), dirname(codexPath)])].join(':');
+    const commands = Object.entries({ PDF_ASSISTANT_CODEX: codexBin, PDF_ASSISTANT_CLAUDE: claudeBin })
+        .filter(([, path]) => path).map(([name, path]) => [name, resolve(path)]);
+    const binaryDirectories = [...new Set([nodePath, ...commands.map(([, path]) => path)].map(path => dirname(path)))].join(':');
     const launcherSource = [
         '#!/bin/sh',
         `export PATH=${quotePath(binaryDirectories)}:"\${PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"`,
-        `export PDF_ASSISTANT_CODEX=${quotePath(codexPath)}`,
+        ...commands.map(([name, path]) => `export ${name}=${quotePath(path)}`),
         `exec ${quotePath(nodePath)} ${quotePath(hostModule)} "$@"`,
         '',
     ].join('\n');

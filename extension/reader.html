@@ -24,6 +24,7 @@
       <button id="update-app" type="button" aria-label="Обновить приложение" title="Обновить приложение"><span aria-hidden="true">↻</span><span class="update-label"> Обновить приложение</span></button>
       <button id="open-history" type="button" aria-haspopup="dialog" aria-controls="history-panel">История</button>
       <button id="open-file" type="button">Открыть PDF</button>
+      <button id="open-settings" type="button" aria-haspopup="dialog" aria-controls="settings-panel" aria-label="Настройки" title="Настройки"><span aria-hidden="true">⚙</span></button>
     </div>
     <input id="file-picker" type="file" accept="application/pdf,.pdf" hidden>
   </header>
@@ -36,6 +37,50 @@
     <p id="history-status" role="status"></p>
     <button id="retry-history" type="button" hidden>Повторить</button>
     <ul id="history-list"></ul>
+  </dialog>
+
+  <dialog id="settings-panel" aria-labelledby="settings-title">
+    <div class="history-heading">
+      <h2 id="settings-title">Настройки</h2>
+      <button id="close-settings" class="icon-button" type="button" aria-label="Закрыть настройки" autofocus>×</button>
+    </div>
+    <p id="settings-status" role="status"></p>
+    <button id="retry-settings" type="button" hidden>Повторить</button>
+    <form id="settings-form" hidden>
+      <fieldset>
+        <legend>Короткие тексты</legend>
+        <p>Одна или две страницы и предварительный разбор частей большого раздела.</p>
+        <div class="form-field">
+          <label for="short-provider">Провайдер</label>
+          <select id="short-provider"></select>
+        </div>
+        <div class="form-field">
+          <label for="short-model">Модель</label>
+          <select id="short-model"></select>
+        </div>
+        <div class="form-field">
+          <label for="short-effort">Уровень рассуждений</label>
+          <select id="short-effort"></select>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Большие тексты</legend>
+        <p>Три страницы и больше, а также итоговый ответ по разделу, разобранному по частям.</p>
+        <div class="form-field">
+          <label for="long-provider">Провайдер</label>
+          <select id="long-provider"></select>
+        </div>
+        <div class="form-field">
+          <label for="long-model">Модель</label>
+          <select id="long-model"></select>
+        </div>
+        <div class="form-field">
+          <label for="long-effort">Уровень рассуждений</label>
+          <select id="long-effort"></select>
+        </div>
+      </fieldset>
+      <button id="reset-settings" type="button">Вернуть исходные</button>
+    </form>
   </dialog>
 
   <div class="pane-switcher" role="group" aria-label="Область просмотра">
@@ -97,7 +142,7 @@
     <aside id="assistant-pane" class="assistant-pane" aria-label="Помощник по книге">
       <div class="assistant-header">
         <div class="assistant-tabs" role="group" aria-label="Раздел помощника">
-          <button id="tab-chat" type="button" aria-controls="chat-panel" aria-pressed="true">Чат с Codex</button>
+          <button id="tab-chat" type="button" aria-controls="chat-panel" aria-pressed="true">Чат</button>
           <button id="tab-notes" type="button" aria-controls="notes-panel" aria-pressed="false">Заметки</button>
         </div>
         <button id="clear-chat" type="button" hidden>Очистить чат</button>
@@ -149,14 +194,14 @@
             <label id="current-page-option" class="checkbox-label" hidden><input id="use-current-page" type="checkbox"> Спросить о текущей странице</label>
           </div>
           <div class="compose-box">
-            <label class="visually-hidden" for="question">Вопрос к Codex</label>
+            <label class="visually-hidden" for="question">Вопрос к помощнику</label>
             <textarea id="question" rows="2" maxlength="4000" aria-describedby="question-source" title="Enter — отправить, Shift+Enter — новая строка" placeholder="Задайте вопрос по тексту" required></textarea>
             <button id="send-question" class="primary" type="submit" title="Отправить вопрос">Отправить</button>
           </div>
         </form>
         <details class="privacy-note">
-          <summary>Что получает OpenAI?</summary>
-          <p>Чат хранится на устройстве. При запросе источник, вопрос и контекст переписки передаются в OpenAI.</p>
+          <summary>Куда уходит текст?</summary>
+          <p>Чат хранится на устройстве. При запросе источник, вопрос и контекст переписки передаются провайдеру из настроек: Codex — в OpenAI, Claude — в Anthropic.</p>
         </details>
       </div>
       </div>
@@ -210,7 +255,7 @@
               <div id="note-pages" aria-label="Страницы PDF"></div>
             </details>
             <section class="note-discussion" aria-label="Обсуждение заметки">
-              <h3>Обсуждение с Codex</h3>
+              <h3>Обсуждение</h3>
               <div id="note-turns" role="log" aria-label="Обсуждение заметки">
                 <div id="note-history"></div>
                 <div id="note-pending">
@@ -219,7 +264,7 @@
                     <div class="message-body" id="note-sent-question"></div>
                   </article>
                   <article class="message message-assistant">
-                    <h4>Codex</h4>
+                    <h4>Помощник</h4>
                     <div class="message-body note-markdown" id="note-live-answer"></div>
                     <div id="note-discussion-controls"></div>
                   </article>

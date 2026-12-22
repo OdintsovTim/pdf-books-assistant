@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Помощник для PDF",
-  "version": "0.1.0",
-  "description": "Объяснения и короткие пересказы PDF с локальным Codex.",
+  "version": "0.1.2",
+  "description": "Объяснения и короткие пересказы PDF через локальный Codex или Claude.",
   "minimum_chrome_version": "145",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArvuk2wxiFK3AYfZkXDvFZ/jcdF7impjCpToXZ39BWvKiPKPHo5clwUYckI8b1+A5dkDNupJUlwVNrwR+LKG6UUkONc0GjWdPWMn1GK1A2Ah05EbMpW1Zni/Vt9elN2OqjuLW1/BaUWwC9QsMWQ6cJXm5gfLHOcwnydjlav0Zgt9kCGd6ZvLMUH2V2ZuyPCdlfnwjaSR30wC5a2NQETaYzqcDEIgf808viYFcKo5mJ/neG06gatvoU0SHoAbUPoN8ERn8UzC+RxkZGOsZmYTMJdttJQE3jlpbhhTWOpgV0Cplm6th+YuyVeb5mjeRjmkUBfL6opUW+1SB69lHcHzzAQIDAQAB",
   "action": {
